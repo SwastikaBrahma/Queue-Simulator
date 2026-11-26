@@ -1,0 +1,244 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Ticket Counter Queue Simulator</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: Arial, Helvetica, sans-serif;
+      background: #f3f6fb;
+      color: #172033;
+      min-height: 100vh;
+    }
+    header {
+      background: #173b70;
+      color: white;
+      padding: 28px 18px;
+      text-align: center;
+    }
+    header h1 { margin: 0 0 8px; font-size: clamp(24px, 4vw, 34px); }
+    header p { margin: 0; font-size: 15px; opacity: .92; }
+    main {
+      width: min(900px, 92%);
+      margin: 28px auto;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 20px;
+    }
+    .card {
+      background: white;
+      border-radius: 14px;
+      padding: 22px;
+      box-shadow: 0 5px 18px rgba(25, 45, 80, .08);
+    }
+    .card h2 { margin: 0 0 16px; color: #173b70; font-size: 21px; }
+    label { display: block; margin-bottom: 8px; font-weight: 700; }
+    input {
+      width: 100%;
+      padding: 12px;
+      border: 1px solid #c8d2e1;
+      border-radius: 8px;
+      font-size: 16px;
+      margin-bottom: 12px;
+    }
+    button {
+      border: 0;
+      border-radius: 8px;
+      padding: 12px 15px;
+      font-size: 15px;
+      font-weight: 700;
+      cursor: pointer;
+      margin: 4px 4px 4px 0;
+    }
+    button:focus, input:focus { outline: 3px solid #a9c9ff; outline-offset: 2px; }
+    .primary { background: #1e5aa6; color: white; }
+    .secondary { background: #e6edf7; color: #173b70; }
+    .danger { background: #fce8e8; color: #9b2525; }
+    button:hover { filter: brightness(.96); }
+    .queue-list { list-style: none; padding: 0; margin: 0; }
+    .queue-list li {
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 12px;
+      border: 1px solid #e1e7f0;
+      border-radius: 8px;
+      margin-bottom: 9px;
+      background: #f9fbfe;
+    }
+    .position { color: #64748b; font-size: 14px; }
+    .empty { color: #64748b; padding: 14px 0; }
+    .status {
+      margin-top: 18px;
+      padding: 13px;
+      border-radius: 8px;
+      background: #edf4ff;
+      color: #173b70;
+      min-height: 46px;
+      line-height: 1.45;
+    }
+    .info {
+      grid-column: 1 / -1;
+      text-align: center;
+      color: #596579;
+      font-size: 14px;
+      padding: 2px 10px 18px;
+    }
+    .count { color: #64748b; font-size: 14px; margin-top: -8px; margin-bottom: 14px; }
+    @media (max-width: 650px) {
+      main { grid-template-columns: 1fr; }
+      .info { grid-column: 1; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Ticket Counter Queue Simulator</h1>
+    <p>A simple queue demonstration using the First In, First Out (FIFO) principle</p>
+  </header>
+
+  <main>
+    <section class="card">
+      <h2>Queue Operations</h2>
+      <label for="personName">Enter person's name</label>
+      <input id="personName" type="text" maxlength="49" placeholder="For example, Rahul">
+      <button class="primary" id="addBtn">Add Person to Queue</button>
+      <button class="primary" id="serveBtn">Serve Person</button>
+      <button class="secondary" id="displayBtn">Display Queue</button>
+      <button class="danger" id="exitBtn">Exit / Reset</button>
+      <div class="status" id="message" role="status" aria-live="polite">Welcome! Add a person to begin.</div>
+    </section>
+
+    <section class="card">
+      <h2>People Waiting</h2>
+      <div class="count" id="count">0 of 5 people</div>
+      <ul class="queue-list" id="queueList">
+        <li class="empty">Queue is Empty!</li>
+      </ul>
+    </section>
+
+    <div class="info">
+      Maximum capacity: 5 people. The first person added is the first person served.
+    </div>
+  </main>
+
+  <script>
+    // This browser version follows the same basic linear-queue logic as the C program.
+    const MAX = 5;
+    const queue = [];
+    let front = 0;
+    let rear = -1;
+
+    const nameInput = document.getElementById("personName");
+    const message = document.getElementById("message");
+    const queueList = document.getElementById("queueList");
+    const count = document.getElementById("count");
+
+    function showMessage(text) {
+      message.textContent = text;
+    }
+
+    function updateQueueDisplay() {
+      queueList.innerHTML = "";
+
+      if (front > rear) {
+        const item = document.createElement("li");
+        item.className = "empty";
+        item.textContent = "Queue is Empty!";
+        queueList.appendChild(item);
+        count.textContent = "0 of " + MAX + " people";
+        return;
+      }
+
+      for (let i = front; i <= rear; i++) {
+        const item = document.createElement("li");
+        const person = document.createElement("strong");
+        const position = document.createElement("span");
+
+        person.textContent = queue[i];
+        position.className = "position";
+        position.textContent = "Position " + (i - front + 1);
+
+        item.appendChild(person);
+        item.appendChild(position);
+        queueList.appendChild(item);
+      }
+      count.textContent = (rear - front + 1) + " of " + MAX + " people";
+    }
+
+    function enqueue() {
+      const name = nameInput.value.trim();
+
+      if (rear === MAX - 1) {
+        showMessage("Queue is Full!");
+        return;
+      }
+
+      if (name === "") {
+        showMessage("Please enter a person's name first.");
+        nameInput.focus();
+        return;
+      }
+
+      rear++;
+      queue[rear] = name;
+      nameInput.value = "";
+      showMessage(name + " added to the queue successfully!");
+      updateQueueDisplay();
+      nameInput.focus();
+    }
+
+    function dequeue() {
+      if (front > rear) {
+        showMessage("Queue is Empty!");
+        updateQueueDisplay();
+        return;
+      }
+
+      const servedPerson = queue[front];
+      front++;
+      showMessage(servedPerson + " has been served.");
+
+      if (front > rear) {
+        front = 0;
+        rear = -1;
+        queue.length = 0;
+      }
+      updateQueueDisplay();
+    }
+
+    function displayQueue() {
+      if (front > rear) {
+        showMessage("Queue is Empty!");
+      } else {
+        const names = [];
+        for (let i = front; i <= rear; i++) names.push(queue[i]);
+        showMessage("People waiting in the queue: " + names.join(", "));
+      }
+      updateQueueDisplay();
+    }
+
+    function resetQueue() {
+      queue.length = 0;
+      front = 0;
+      rear = -1;
+      nameInput.value = "";
+      updateQueueDisplay();
+      showMessage("Queue simulator has been reset.");
+    }
+
+    document.getElementById("addBtn").addEventListener("click", enqueue);
+    document.getElementById("serveBtn").addEventListener("click", dequeue);
+    document.getElementById("displayBtn").addEventListener("click", displayQueue);
+    document.getElementById("exitBtn").addEventListener("click", resetQueue);
+    nameInput.addEventListener("keydown", function(event) {
+      if (event.key === "Enter") enqueue();
+    });
+
+    updateQueueDisplay();
+  </script>
+</body>
+</html>
